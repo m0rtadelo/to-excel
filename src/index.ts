@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR, DEFAULT_COMPANY, DEFAULT_EXT, DEFAULT_VERSION, X_CELL_END, X_CELL_START, X_FOOTER, X_HEADER,
-  X_PROPS, X_ROW_END, X_ROW_START, X_STYLES } from './constants';
+import { DEFAULT_AUTHOR, DEFAULT_COMPANY, DEFAULT_EXT, DEFAULT_SHEET_NAME, DEFAULT_VERSION, X_CELL_END, X_CELL_START,
+  X_FOOTER, X_HEADER, X_PROPS, X_ROW_END, X_ROW_START, X_STYLES } from './constants';
 import { IHeader, IOptions } from './interfaces';
 
 /**
@@ -19,15 +19,15 @@ export class toExcel {
    * @returns content of file
    */
   public static exportXLS(columns: IHeader[], data: any[], options?: IOptions|string): string {
-    options = options || { filename: undefined };
-    if (typeof options === 'string') {
-      options = { filename: options };
+    // Copy options to avoid mutating the caller's object
+    const opts: IOptions = typeof options === 'string' ? { filename: options } : { ...options };
+    if (!opts.extension) {
+      opts.extension = DEFAULT_EXT;
     }
-    options.extension = options.extension || DEFAULT_EXT;
 
-    const xml = toExcel.generateXML(columns, data, options);
-    if (options.download !== false) {
-      toExcel.download(options.filename + '.' + options.extension, xml);
+    const xml = toExcel.generateXML(columns, data, opts);
+    if (opts.download !== false) {
+      toExcel.download(opts.filename + '.' + opts.extension, xml);
     }
     return xml;
   }
@@ -49,7 +49,8 @@ export class toExcel {
           .replace('%company', toExcel.parseXML(options.company || DEFAULT_COMPANY))
           .replace('%version', toExcel.parseXML(options.version || DEFAULT_VERSION));
       xml += X_STYLES;
-      xml += '<Worksheet ss:Name="' + options.filename + '"><Table>';
+      const sheetName = toExcel.parseXML(options.sheetname || options.filename || '') || DEFAULT_SHEET_NAME;
+      xml += '<Worksheet ss:Name="' + sheetName + '"><Table>';
       xml += X_ROW_START;
       xml += toExcel.addHeaders(columns);
       xml += X_ROW_END;
@@ -87,9 +88,11 @@ export class toExcel {
       for (const column of columns) {
         const t = column.type ? column.type : 'String';
         const r = toExcel.parseXML(toExcel.getData(item, column.field));
+        // Empty values must stay empty on Number columns (+'' would coerce to 0)
+        const v = t === 'Number' && r !== '' ? +r : r;
         xml +=
           '<Cell><Data ss:Type="' + t + '">' +
-          (t === 'Number' ? +r : r) +
+          v +
           '</Data></Cell>';
       }
       xml += X_ROW_END;
@@ -105,7 +108,8 @@ export class toExcel {
    */
   private static download(filename: string, data: any) {
     try {
-      const blob = new Blob([data], { type: 'text/csv' });
+      // Swallowed on purpose: download is browser-only and may fail in SSR contexts
+      const blob = new Blob([data], { type: 'application/vnd.ms-excel' });
       if ((window.navigator as any).msSaveOrOpenBlob) {
         (window.navigator as any).msSaveBlob(blob, filename);
       } else {
@@ -149,6 +153,14 @@ export class toExcel {
   }
 
   /**
+   * Removes all previously registered value replacements
+   * @returns void
+   */
+  public static clearReplace() {
+    toExcel.replaceItems = [];
+  }
+
+  /**
    * Sanitizes the string to be used in the XML value cell
    * @param input The input string to sanitize
    * @returns Sanitized xml string
@@ -156,7 +168,9 @@ export class toExcel {
   private static parseXML(input: string) {
     let output: string;
     if (input === undefined || input === null) return '';
-    output = input.toString().split('&').join('&amp;');
+    // Strip control characters that are invalid in XML 1.0
+    output = input.toString().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+    output = output.split('&').join('&amp;');
     output = output.split('<').join('&lt;');
     output = output.split('>').join('&gt;');
     output = output.split('"').join('&quot;');

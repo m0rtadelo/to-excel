@@ -14,7 +14,7 @@ xmlns:html="http://www.w3.org/TR/REC-html40">
 </DocumentProperties>
 <Styles>
 <Style ss:ID="hdr"><Font ss:Color="#ffffff" ss:Bold="1" /><Interior ss:Color="#000000" ss:Pattern="Solid"/></Style>
-</Styles><Worksheet ss:Name="undefined"><Table>
+</Styles><Worksheet ss:Name="Sheet1"><Table>
 <Row>
 <Cell ss:StyleID="hdr"><Data ss:Type="String">Identificator</Data></Cell>
 <Cell ss:StyleID="hdr"><Data ss:Type="String">Description</Data></Cell>

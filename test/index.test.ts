@@ -25,6 +25,9 @@ const headers2 = [
 ];
 
 describe('toExcel', () => {
+  beforeEach(() => {
+    toExcel.clearReplace();
+  });
   it('should generate content as expected', () => {
     const response = toExcel.exportXLS(headers, data);
     // fs.writeFileSync('./test/expect/1.xls', response);
@@ -90,5 +93,39 @@ describe('toExcel', () => {
     const response = toExcel.exportXLS(headers2, data2, { download: false });
     expect(response).toEqual(fs.readFileSync('./test/expect/6.xls', 'utf8'));
     expect(global.URL.createObjectURL).toHaveBeenCalledTimes(0);
+  });
+  it('should use sheetname as worksheet name', () => {
+    const response = toExcel.exportXLS(headers2, data2, { filename: 'fname', sheetname: 'My Sheet' });
+    expect(response).toContain('ss:Name="My Sheet"');
+  });
+  it('should escape xml characters in worksheet name', () => {
+    const response = toExcel.exportXLS(headers2, data2, { filename: 'a"b&c<d>' });
+    expect(response).toContain('ss:Name="a&quot;b&amp;c&lt;d&gt;"');
+  });
+  it('should default worksheet name to Sheet1 when no filename or sheetname', () => {
+    const response = toExcel.exportXLS(headers2, data2);
+    expect(response).toContain('ss:Name="Sheet1"');
+  });
+  it('should keep empty cells empty on Number columns', () => {
+    const numberData = [{ id: 1, value: undefined }, { id: 2, value: 42 }];
+    const response = toExcel.exportXLS(headers2, numberData, { download: false });
+    expect(response).toContain('<Data ss:Type="Number"></Data>');
+    expect(response).toContain('<Data ss:Type="Number">42</Data>');
+  });
+  it('should not mutate the options object passed by the caller', () => {
+    const options = { filename: 'testname' };
+    toExcel.exportXLS(headers2, data2, options);
+    expect(options).toEqual({ filename: 'testname' });
+  });
+  it('should strip xml-invalid control characters', () => {
+    const controlData = [{ id: 1, value: 'bad\u0007char' }];
+    const response = toExcel.exportXLS(headers, controlData, { download: false });
+    expect(response).toContain('<Data ss:Type="String">badchar</Data>');
+  });
+  it('should clear registered replacements', () => {
+    toExcel.setReplace(50, '999');
+    toExcel.clearReplace();
+    const response = toExcel.exportXLS(headers2, data2, { filename: 'testname', download: false });
+    expect(response).toEqual(fs.readFileSync('./test/expect/3.xls', 'utf8'));
   });
 });
