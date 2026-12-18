@@ -61,6 +61,8 @@ var headers = [
 
 // set replacement values (optional)
 toExcel.setReplace('Item 1 <br>', 'Item 1')
+// clear all registered replacements (optional)
+toExcel.clearReplace()
 // generate excel file (will download 'filename.xls' from browser)
 var content = toExcel.exportXLS( headers, data, 'filename' );
 // in node you must open or save the content
@@ -86,12 +88,13 @@ This object defines column labels and maps worksheet data.
 
 ### Options
 
-The next optional settings can be passed to `exportXLS` function to change defaut behaviors:
+The next optional settings can be passed to `exportXLS` function to change default behaviors:
 *  **filename (string)** : Sets the filename (without extension, the extension will be added by default). *Default: undefined*
 *  **extension (string)** : Sets the extension of the filename. *Default: xls*
 *  **download (boolean)** : Sets the browser download action. *Default: true*
+*  **sheetname (string)** : Sets the worksheet name. *Default: the filename, or `Sheet1` if neither is set*
 *  **author (string)** : Sets the author metadata of the generated file.
-*  **lastAuthor (sting)** : Sets the lastAuthor metadata of the generated file.
+*  **lastAuthor (string)** : Sets the lastAuthor metadata of the generated file.
 *  **company (string)** : Sets the company metadata of the generated file.
 *  **version (string)** : Sets the version metadata of the generated file.
 
