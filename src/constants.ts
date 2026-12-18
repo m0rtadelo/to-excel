@@ -20,3 +20,4 @@ export const X_ROW_END = '\n</Row>';
 export const DEFAULT_AUTHOR = 'Ricard Fíguls';
 export const DEFAULT_COMPANY = 'RFM Software (Ricard Figuls)';
 export const DEFAULT_VERSION = '1';
+export const DEFAULT_SHEET_NAME = 'Sheet1';
