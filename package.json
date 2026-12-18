@@ -18,7 +18,7 @@
   },
   "engines": {
     "node": ">=7.6"
-  },  
+  },
   "keywords": [
     "export",
     "excel",
@@ -54,7 +54,7 @@
     "ts-loader": "^9.2.6",
     "typedoc": "^0.22.9",
     "typescript": "^4.4.4",
-    "webpack": "^5.64.4",
+    "webpack": "^5.76.0",
     "webpack-cli": "^4.9.1"
   }
 }
